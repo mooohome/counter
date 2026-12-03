@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#000;color:#eee;font-family:system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#bar{display:flex;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 4px;justify-content:center}
+button{background:#2a2a2d;color:#eee;border:0;border-radius:12px;padding:10px 14px;font-size:16px}
+button:active{background:#444}
+#name{text-align:center;font-size:17px;color:#bbb;padding:2px}
+#num{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:34vw;line-height:1;font-variant-numeric:tabular-nums}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;flex-direction:column;padding:16px;gap:10px;overflow:auto;z-index:5}
+#panel.on{display:flex}
+.row{display:flex;gap:8px;align-items:center}
+.row .pick{flex:1;text-align:start;padding:14px}
+.row .pick.cur{background:#3b5bdb}
+input{width:100%;font-size:22px;padding:12px;border-radius:12px;border:0;background:#222;color:#fff;text-align:center}
+</style></head><body>
+<div id="app">
+<div id="bar"><button id="undo">تراجع</button><button id="cs">العدادات</button><button id="set">ضبط رقم</button><button id="reset">تصفير</button></div>
+<div id="name"></div><div id="num">0</div>
+</div>
+<div id="panel"></div>
+<script>
+var KEY='counter-state-v1',S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.c||!S.c.length)S={cur:0,c:[{n:'عداد 1',v:0}]};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function cur(){return S.c[S.cur]}
+function vib(p){try{if(window.Android&&Android.vibrate)Android.vibrate(p.join(','));else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function render(){document.getElementById('name').textContent=cur().n;var v=cur().v,n=document.getElementById('num');n.textContent=v;n.style.fontSize=(v>=1000?20:v>=100?26:34)+'vw'}
+function hit(v){return v>0&&(v%33==0||v%100==0)}
+function add(){var c=cur();c.v++;c.h=(c.h||0);render();save();if(hit(c.v))vib([0,300,150,300])}
+var panel=document.getElementById('panel');
+function open(){panel.classList.add('on')}
+function close(){panel.classList.remove('on');panel.innerHTML=''}
+document.getElementById('app').addEventListener('click',function(e){if(e.target.closest('button'))return;add()});
+document.getElementById('undo').onclick=function(){var c=cur();if(c.v>0){c.v--;render();save()}};
+var rt;document.getElementById('reset').onclick=function(){var b=this;if(b.dataset.s){clearTimeout(rt);delete b.dataset.s;b.textContent='تصفير';cur().v=0;render();save()}else{b.dataset.s=1;b.textContent='تأكيد؟';rt=setTimeout(function(){delete b.dataset.s;b.textContent='تصفير'},3000)}};
+document.getElementById('set').onclick=function(){
+panel.innerHTML='<div>اكتب الرقم اللي تبدأ منه</div><input id="inp" type="number" inputmode="numeric" value="'+cur().v+'"><div class="row"><button id="ok" style="flex:1">تم</button><button id="no" style="flex:1">إلغاء</button></div>';open();
+var i=document.getElementById('inp');i.focus();i.select();
+document.getElementById('ok').onclick=function(){var n=parseInt(i.value,10);if(!isNaN(n)&&n>=0){cur().v=n;render();save()}close()};
+document.getElementById('no').onclick=close};
+function list(){var h='<div>العدادات</div>';S.c.forEach(function(c,i){h+='<div class="row"><button class="pick'+(i==S.cur?' cur':'')+'" data-i="'+i+'">'+c.n+' : '+c.v+'</button><button data-d="'+i+'">حذف</button></div>'});
+h+='<div class="row"><button id="add" style="flex:1">+ عداد جديد</button><button id="cl" style="flex:1">إغلاق</button></div>';panel.innerHTML=h;open();
+panel.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){S.cur=+b.dataset.i;save();render();close()}});
+panel.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){if(S.c.length<2)return;S.c.splice(+b.dataset.d,1);S.cur=Math.min(S.cur,S.c.length-1);save();render();list()}});
+document.getElementById('add').onclick=function(){S.c.push({n:'عداد '+(S.c.length+1),v:0});S.cur=S.c.length-1;save();render();close()};
+document.getElementById('cl').onclick=close}
+document.getElementById('cs').onclick=list;
+render();
+</script></body></html>
