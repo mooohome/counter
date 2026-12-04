@@ -26,8 +26,9 @@ input{width:100%;font-size:22px;padding:12px;border-radius:12px;border:0;backgro
 <script>
 var KEY='counter-state-v1',S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.c||!S.c.length)S={cur:0,c:[{n:'عداد 1',v:0}]};
+if(!S||!S.c||!S.c.length)S={cur:0,c:[{n:'عداد 1',v:0,bg:0}]};
 if(typeof S.bg!=='number')S.bg=0;
+S.c.forEach(function(c){if(typeof c.bg!=='number')c.bg=S.bg});
 var PAL=[
 {n:'أسود',bg:'#000000',fg:'#eeeeee',dim:'#bbbbbb'},
 {n:'رمادي غامق',bg:'#1c1c1e',fg:'#eeeeee',dim:'#aaaaaa'},
@@ -41,7 +42,7 @@ var PAL=[
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function cur(){return S.c[S.cur]}
-function pal(){return PAL[S.bg]||PAL[0]}
+function pal(){return PAL[cur().bg]||PAL[0]}
 function vib(p){try{if(window.Android&&Android.vibrate)Android.vibrate(p.join(','));else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function render(){var p=pal();document.documentElement.style.background=p.bg;document.body.style.background=p.bg;document.body.style.color=p.fg;var nm=document.getElementById('name');nm.textContent=cur().n;nm.style.color=p.dim;var v=cur().v,n=document.getElementById('num');n.textContent=v;n.style.color=p.fg;n.style.fontSize=(v>=1000?20:v>=100?26:34)+'vw'}
 function hit(v){return v>0&&(v%33==0||v%100==0)}
@@ -63,10 +64,10 @@ var inp=document.getElementById('rinp');inp.value=S.c[i].n;inp.focus();inp.selec
 document.getElementById('rok').onclick=function(){var t=inp.value.replace(/^\s+|\s+$/g,'');if(t){S.c[i].n=t;save();render()}list()};
 document.getElementById('rno').onclick=list}
 function cols(){
-var h='<div>لون الخلفية</div>';
-PAL.forEach(function(p,i){h+='<div class="row"><button class="pick'+(S.bg==i?' cur':'')+'" data-c="'+i+'"><span class="dot" style="background:'+p.bg+'"></span>'+p.n+'</button></div>'});
+var h='<div>لون خلفية: '+esc(cur().n)+'</div>';
+PAL.forEach(function(p,i){h+='<div class="row"><button class="pick'+(cur().bg==i?' cur':'')+'" data-c="'+i+'"><span class="dot" style="background:'+p.bg+'"></span>'+p.n+'</button></div>'});
 h+='<div class="row"><button id="ccl" style="flex:1">إغلاق</button></div>';panel.innerHTML=h;open();
-panel.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){S.bg=+b.dataset.c;save();render();cols()}});
+panel.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){cur().bg=+b.dataset.c;save();render();cols()}});
 document.getElementById('ccl').onclick=close}
 document.getElementById('bgc').onclick=cols;
 function list(){var h='<div>العدادات</div>';S.c.forEach(function(c,i){h+='<div class="row"><button class="pick'+(i==S.cur?' cur':'')+'" data-i="'+i+'">'+esc(c.n)+' : '+c.v+'</button><button data-r="'+i+'">✏️</button><button data-d="'+i+'">حذف</button></div>'});
@@ -74,7 +75,7 @@ h+='<div class="row"><button id="add" style="flex:1">+ عداد جديد</button
 panel.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){S.cur=+b.dataset.i;save();render();close()}});
 panel.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){ren(+b.dataset.r)}});
 panel.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){if(S.c.length<2)return;S.c.splice(+b.dataset.d,1);S.cur=Math.min(S.cur,S.c.length-1);save();render();list()}});
-document.getElementById('add').onclick=function(){S.c.push({n:'عداد '+(S.c.length+1),v:0});S.cur=S.c.length-1;save();render();close()};
+document.getElementById('add').onclick=function(){S.c.push({n:'عداد '+(S.c.length+1),v:0,bg:0});S.cur=S.c.length-1;save();render();close()};
 document.getElementById('cl').onclick=close}
 document.getElementById('cs').onclick=list;
 render();
